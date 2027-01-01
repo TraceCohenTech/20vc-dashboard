@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCountUp } from "./use-count-up";
 
 export function AssertivenessGauge({ early, recent }: { early: number; recent: number }) {
   const size = 200;
@@ -7,36 +7,9 @@ export function AssertivenessGauge({ early, recent }: { early: number; recent: n
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const half = c / 2;
-  const elRef = useRef<SVGSVGElement>(null);
-  const [pctEarly, setPctEarly] = useState(0);
-  const [pctRecent, setPctRecent] = useState(0);
-
-  useEffect(() => {
-    const el = elRef.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) {
-            const start = performance.now();
-            const dur = 1600;
-            const animate = (now: number) => {
-              const t = Math.min(1, (now - start) / dur);
-              const eased = 1 - Math.pow(1 - t, 3);
-              setPctEarly((early / 10) * 100 * eased);
-              setPctRecent((recent / 10) * 100 * eased);
-              if (t < 1) requestAnimationFrame(animate);
-            };
-            requestAnimationFrame(animate);
-            obs.disconnect();
-          }
-        });
-      },
-      { threshold: 0.3 }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [early, recent]);
+  const { ref, value: share } = useCountUp<SVGSVGElement>(1, { duration: 1600 });
+  const pctEarly = (early / 10) * 100 * share;
+  const pctRecent = (recent / 10) * 100 * share;
 
   const outerR = r;
   const innerR = r - stroke - 6;
@@ -46,7 +19,7 @@ export function AssertivenessGauge({ early, recent }: { early: number; recent: n
   return (
     <div className="flex flex-col items-center">
       <svg
-        ref={elRef}
+        ref={ref}
         viewBox={`0 0 ${size} ${size / 2 + 24}`}
         className="w-full max-w-[220px]"
         role="img"
